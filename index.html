@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>現金支出メモ</title>
+<meta name="description" content="自販機や現金払いの支出・収入を記録し、マネーフォワード ME と受け渡しするメモ">
+<meta name="theme-color" content="#1d2bd8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="現金支出メモ">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<style>
+:root{color-scheme:light dark;
+ --bg:light-dark(#ffffff,#0d0e18);--ink:light-dark(#14110f,#ecebf3);--sub:light-dark(#5d5a66,#a3a1b3);
+ --line:light-dark(#e3e2ea,#262838);--soft:light-dark(#f3f4fb,#161828);--acc:light-dark(#1d2bd8,#8f99ff);
+ --acc-ink:light-dark(#ffffff,#0d0e18);--out:light-dark(#c4302b,#ff7b74);--in:light-dark(#1d2bd8,#8f99ff);
+ --sun:light-dark(#c4302b,#ff7b74);--sat:light-dark(#1d2bd8,#8f99ff)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",sans-serif;overflow-x:clip;
+ padding:0 0 calc(76px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:5;background:var(--acc);color:var(--acc-ink);padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:12px}
+header h1{margin:0;font-size:20px;line-height:1.2;font-weight:700;flex:1}
+header small{opacity:.85;font-size:13px}
+main{max-width:720px;margin:0 auto;padding:12px 16px 24px}
+section.tab{display:none}section.tab.on{display:block}
+h2{font-size:17px;margin:22px 0 8px}
+h2:first-child{margin-top:6px}
+label.f{display:block;font-size:14px;color:var(--sub);margin:14px 0 4px}
+select,input[type=text],input[type=search],textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;min-height:46px}
+select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--sub) 50%),linear-gradient(135deg,var(--sub) 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 12px) 50%;background-size:6px 6px;background-repeat:no-repeat;padding-right:32px}
+select:focus,input:focus,textarea:focus,button:focus-visible{outline:3px solid color-mix(in srgb,var(--acc) 45%,transparent);outline-offset:1px;border-color:var(--acc)}
+textarea{min-height:110px;font-size:14px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.amount{display:flex;align-items:center;gap:8px}
+.amount input{font-size:28px;font-weight:700;text-align:right;letter-spacing:.02em;min-height:58px}
+.amount span{font-size:18px;font-weight:700}
+button{font:inherit;cursor:pointer;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px;padding:8px 14px}
+button.pri{background:var(--acc);border-color:var(--acc);color:var(--acc-ink);font-weight:700}
+button.big{width:100%;min-height:54px;font-size:18px;margin-top:18px}
+button.warn{color:var(--out);border-color:color-mix(in srgb,var(--out) 50%,var(--line))}
+button.small{min-height:36px;padding:4px 10px;font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chips button{min-height:36px;padding:4px 12px;font-size:14px;border-radius:18px;background:var(--soft);border-color:transparent}
+.combos{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:6px 0 4px}
+.combos button{text-align:left;background:var(--soft);border-color:transparent;padding:8px 12px;line-height:1.3}
+.combos b{display:block;font-size:15px}.combos small{color:var(--sub);font-size:13px}
+.msg{color:var(--out);font-size:14px;min-height:1.2em;margin-top:8px}
+.note{font-size:13px;color:var(--sub)}
+.banner{background:var(--soft);border-radius:10px;padding:10px 12px;font-size:14px;margin:4px 0 8px;display:flex;gap:8px;align-items:center;justify-content:space-between}
+.banner[hidden]{display:none}
+/* カレンダー */
+.cal{border:1.5px solid var(--line);border-radius:12px;padding:8px;margin-top:4px}
+.calhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.calhead b{font-size:17px}
+.grid7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.wd{text-align:center;font-size:12px;color:var(--sub);padding:2px 0}
+.wd:first-child{color:var(--sun)}.wd:last-child{color:var(--sat)}
+.day{min-height:48px;padding:4px 2px;border-radius:8px;border:1px solid transparent;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:0;line-height:1.15}
+.day .n{font-size:15px;font-weight:600}
+.day .t{font-size:10px;color:var(--out);white-space:nowrap;overflow:hidden;max-width:100%}
+.day .ti{font-size:10px;color:var(--in);white-space:nowrap;overflow:hidden;max-width:100%}
+.day.sun .n{color:var(--sun)}.day.sat .n{color:var(--sat)}
+.day.today{border-color:var(--acc)}
+.day.sel{background:var(--acc);color:var(--acc-ink)}
+.day.sel .n,.day.sel .t,.day.sel .ti{color:var(--acc-ink)}
+.day.blank{visibility:hidden}
+.datebox{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;font-weight:700}
+/* 一覧 */
+.mnav{display:flex;align-items:center;gap:8px;margin:4px 0 10px}
+.mnav b{flex:1;text-align:center;font-size:18px}
+.tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.daygrp{margin-top:14px}
+.dayh{display:flex;justify-content:space-between;font-size:14px;color:var(--sub);border-bottom:1px solid var(--line);padding:2px 0}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 2px;background:transparent}
+.item .c{font-size:12px;color:var(--sub)}
+.item .p{font-size:16px;font-weight:600;overflow-wrap:anywhere}
+.item .a{grid-row:1 / span 2;grid-column:2;align-self:center;font-weight:700;font-size:17px;white-space:nowrap}
+.out{color:var(--out)}.in{color:var(--in)}
+.tag{display:inline-block;font-size:11px;border:1px solid var(--line);border-radius:6px;padding:0 5px;margin-left:4px;color:var(--sub);font-weight:400;vertical-align:1px}
+.tag.todo{border-color:var(--out);color:var(--out)}
+.empty{color:var(--sub);text-align:center;padding:30px 0}
+/* 集計 */
+.seg{display:flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{flex:1;border:0;border-radius:0;min-height:42px}
+.seg button.on{background:var(--acc);color:var(--acc-ink);font-weight:700}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.card{background:var(--soft);border-radius:12px;padding:10px}
+.card small{display:block;font-size:13px;color:var(--sub)}
+.card b{display:block;font-size:clamp(16px,5vw,24px);line-height:1.2;overflow-wrap:anywhere}
+.bars{margin-top:6px}
+.bar{display:grid;grid-template-columns:minmax(0,7.5em) minmax(0,1fr) auto;gap:8px;align-items:center;padding:5px 0;font-size:14px;width:100%;border:0;background:transparent;text-align:left;min-height:36px;border-radius:0}
+.bar .lab{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar .track{height:12px;background:var(--soft);border-radius:6px;overflow:hidden}
+.bar .fill{height:100%;background:var(--out);border-radius:6px}
+.bar.inc .fill{background:var(--in)}
+.bar .v{font-weight:700;white-space:nowrap;font-size:14px}
+.subbars{padding-left:12px;border-left:3px solid var(--line);margin:2px 0 8px 4px}
+.subbars .bar{font-size:13px;min-height:28px}
+.subbars .fill{opacity:.6}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--sub);font-weight:400;font-size:13px}
+.scroll{overflow-x:auto}
+/* ME */
+.box{border:1.5px solid var(--line);border-radius:12px;padding:12px;margin-top:10px}
+.tome{border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:10px}
+.tome dl{display:grid;grid-template-columns:5.5em minmax(0,1fr) auto;gap:6px 8px;margin:6px 0;align-items:center;font-size:15px}
+.tome dt{color:var(--sub);font-size:13px}
+.tome dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.tome .kind{font-weight:700}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.preview td,.preview th{font-size:12px}
+.preview td:nth-child(2),.preview td:nth-child(3),.preview th:nth-child(2),.preview th:nth-child(3){text-align:left}
+/* 下のタブ */
+nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+nav button{border:0;background:transparent;min-height:54px;font-size:13px;color:var(--sub);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px}
+nav button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8}
+nav button.on{color:var(--acc);font-weight:700}
+#toast{position:fixed;left:50%;top:calc(58px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:12px;display:flex;gap:12px;align-items:center;max-width:calc(100% - 32px);z-index:9;font-size:15px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+#toast[hidden]{display:none}
+#toast button{background:transparent;color:var(--bg);border-color:color-mix(in srgb,var(--bg) 50%,transparent);min-height:36px;padding:4px 10px}
+@media(min-width:760px){main{padding-top:20px}.combos{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(prefers-reduced-motion:no-preference){.fill{transition:width .3s}}
+</style>
+</head>
+<body>
+<header><h1>現金支出メモ</h1><small id="hdrInfo"></small></header>
+<main>
+
+<!-- 入力 -->
+<section class="tab on" id="tab-input" aria-label="入力">
+  <div class="banner" id="backupBanner" hidden><span id="backupMsg"></span><button class="small" data-go="me">書き出す</button></div>
+  <div class="banner" id="editBanner" hidden><span>記録を直しています</span><button class="small" id="cancelEdit">やめる</button></div>
+
+  <label class="f" for="kind">収入か支出か</label>
+  <select id="kind"><option value="expense">支出</option><option value="income">収入</option></select>
+
+  <div id="comboWrap"><label class="f">よく使う組み合わせ（押すと入ります）</label><div class="combos" id="combos"></div></div>
+
+  <div class="row">
+    <div><label class="f" for="large">大項目</label><select id="large"></select></div>
+    <div><label class="f" for="middle">中項目</label><select id="middle"></select></div>
+  </div>
+
+  <label class="f" for="amount">金額（半角数字）</label>
+  <div class="amount"><input type="text" id="amount" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="0"><span>円</span></div>
+
+  <label class="f">日付</label>
+  <div class="cal">
+    <div class="calhead"><button id="calPrev" aria-label="前の月">◀</button><b id="calTitle"></b><button id="calNext" aria-label="次の月">▶</button></div>
+    <div class="grid7" id="calGrid"></div>
+    <div class="datebox"><span id="dateLabel"></span><button class="small" id="calToday">今日</button></div>
+  </div>
+
+  <label class="f" for="account" id="accountLabel">支出元</label>
+  <select id="account"></select>
+
+  <label class="f" for="place" id="placeLabel">支出先（例：自販機、スーパー）</label>
+  <input type="text" id="place" list="placeList" autocomplete="off" enterkeyhint="next">
+  <datalist id="placeList"></datalist>
+  <div class="chips" id="placeChips"></div>
+
+  <label class="f" for="note">内容（例：飲み物、お弁当、うどん）</label>
+  <input type="text" id="note" list="noteList" autocomplete="off" enterkeyhint="done">
+  <datalist id="noteList"></datalist>
+  <div class="chips" id="noteChips"></div>
+
+  <div class="msg" id="formMsg" role="alert"></div>
+  <button class="pri big" id="save">保存する</button>
+  <div class="btns" id="editBtns" hidden><button class="warn" id="delete">この記録を削除</button></div>
+</section>
+
+<!-- 一覧 -->
+<section class="tab" id="tab-list" aria-label="一覧">
+  <div class="mnav"><button id="listPrev" aria-label="前の月">◀</button><b id="listTitle"></b><button id="listNext" aria-label="次の月">▶</button></div>
+  <div class="tools">
+    <select id="listScope" aria-label="絞り込み">
+      <option value="all">すべて</option>
+      <option value="cash">現金出納帳だけ</option>
+      <option value="memo">このメモで入力した分</option>
+      <option value="todo">ME にまだ写していない分</option>
+    </select>
+    <input type="search" id="listSearch" placeholder="支出先・内容で探す" aria-label="支出先・内容で探す">
+  </div>
+  <div class="note" id="listTotals" style="margin-top:8px"></div>
+  <div id="listBody"></div>
+</section>
+
+<!-- 集計 -->
+<section class="tab" id="tab-sum" aria-label="集計">
+  <div class="mnav"><button id="sumPrev" aria-label="前の月">◀</button><b id="sumTitle"></b><button id="sumNext" aria-label="次の月">▶</button></div>
+  <div class="seg" id="sumScope"><button data-v="all" class="on">全体</button><button data-v="cash">現金出納帳だけ</button></div>
+  <div class="cards" id="sumCards"></div>
+  <h2>支出の内訳（大項目を押すと中項目）</h2>
+  <div class="bars" id="sumLarge"></div>
+  <h2>収入の内訳</h2>
+  <div class="bars" id="sumIncome"></div>
+  <h2>支出先ごと</h2>
+  <div class="scroll"><table id="sumPlace"></table></div>
+  <h2>支出先の月ごとの推移（直近12か月）</h2>
+  <select id="seriesPlace" aria-label="支出先"></select>
+  <div class="bars" id="seriesBody"></div>
+  <h2 id="yearTitle">年間の収支</h2>
+  <div class="scroll"><table id="yearBody"></table></div>
+</section>
+
+<!-- ME・保存 -->
+<section class="tab" id="tab-me" aria-label="ME連携と保存">
+  <h2>マネーフォワード ME → このメモ</h2>
+  <div class="box">
+    <div class="note">ME の Web 版「家計簿」画面の一番下にある「ダウンロード」→「CSVファイル」で落とした CSV を選んでください（複数の月をまとめて選べます）。同じ明細は二重に入りません。このメモで入力して ME に写した記録は、日付・金額・支出元が同じなら同じ明細として扱います。</div>
+    <input type="file" id="csvFile" accept=".csv,text/csv" multiple style="margin-top:10px">
+    <div id="importPreview"></div>
+  </div>
+
+  <h2>このメモ → マネーフォワード ME <span class="note" id="toMeCount"></span></h2>
+  <div class="note">ME は CSV の取り込みができない（PayPay を除く）ため、ME の「手入力」に写します。上から順に ME の入力画面と同じ並びです。「内容」は ME の内容欄へ、「メモ」は ME で保存したあと、その明細のメモ欄へ入れます。<a href="https://moneyforward.com/cf" target="_blank" rel="noopener">ME の入出金ページを開く</a></div>
+  <div id="toMeList"></div>
+  <div class="btns"><button id="meCsvExport">ME と同じ列の CSV で書き出す（表計算用）</button></div>
+
+  <h2>端末の間で移す・バックアップ</h2>
+  <div class="box">
+    <div class="note">データはこの端末の中だけに保存されています。携帯で入れた分をパソコンで見るときは、携帯で「書き出す」→ できたファイルをパソコンへ送る → パソコンで「ファイルを読み込む」。同じ記録は重ならず、新しく直した方が残ります。</div>
+    <div class="note" id="lastExport" style="margin-top:6px"></div>
+    <div class="btns">
+      <button class="pri" id="exportShare" hidden>共有で送る</button>
+      <button id="exportFile">ファイルに書き出す</button>
+      <button id="exportCopy">文字でコピー</button>
+    </div>
+    <label class="f" for="importFile">書き出したファイルを読み込む</label>
+    <input type="file" id="importFile" accept=".json,application/json,text/plain">
+    <label class="f" for="pasteText">コピーした文字を貼り付けて読み込む</label>
+    <textarea id="pasteText" placeholder="ここに貼り付け"></textarea>
+    <div class="btns"><button id="pasteDo">貼り付けた文字を読み込む</button></div>
+  </div>
+
+  <h2>中項目を足す</h2>
+  <div class="box">
+    <div class="note">ME で新しい中項目を作ったときに、同じ名前で足してください（ME の CSV を読み込むと自動で足されます）。</div>
+    <div class="row">
+      <div><label class="f" for="cmKind">収入・支出</label><select id="cmKind"><option value="expense">支出</option><option value="income">収入</option></select></div>
+      <div><label class="f" for="cmLarge">大項目</label><select id="cmLarge"></select></div>
+    </div>
+    <label class="f" for="cmName">中項目の名前</label>
+    <input type="text" id="cmName" autocomplete="off">
+    <div class="btns"><button id="cmAdd">足す</button></div>
+    <div class="note" id="cmList" style="margin-top:8px"></div>
+  </div>
+
+  <h2>この端末のデータ</h2>
+  <div class="box">
+    <div class="note" id="appInfo"></div>
+    <div class="btns"><button class="warn" id="wipe">この端末のデータをすべて消す</button></div>
+  </div>
+</section>
+</main>
+
+<nav>
+  <button data-go="input" class="on"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>入力</button>
+  <button data-go="list"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>一覧</button>
+  <button data-go="sum"><svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>集計</button>
+  <button data-go="me"><svg viewBox="0 0 24 24"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg>ME・保存</button>
+</nav>
+<div id="toast" hidden role="status"><span id="toastMsg"></span><button id="toastBtn" hidden></button></div>
+
+<script src="categories.js"></script>
+<script src="logic.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
