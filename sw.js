@@ -1,5 +1,5 @@
 // 現金支出メモ：オフラインでも開けるようにする（版を上げるときは CACHE の番号を変える）
-const CACHE = 'cashmemo-1.0.0';
+const CACHE = 'cashmemo-1.1.0';
 const FILES = ['./', './index.html', './app.js', './logic.js', './categories.js', './manifest.webmanifest',
   './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'];
 self.addEventListener('install', e => {

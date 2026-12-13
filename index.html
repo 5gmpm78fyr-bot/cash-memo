@@ -172,6 +172,9 @@ nav button.on{color:var(--acc);font-weight:700}
   <datalist id="noteList"></datalist>
   <div class="chips" id="noteChips"></div>
 
+  <label class="f" for="receipt">領収書</label>
+  <select id="receipt"><option>なし</option><option>あり</option></select>
+
   <div class="msg" id="formMsg" role="alert"></div>
   <button class="pri big" id="save">保存する</button>
   <div class="btns" id="editBtns" hidden><button class="warn" id="delete">この記録を削除</button></div>
@@ -186,6 +189,7 @@ nav button.on{color:var(--acc);font-weight:700}
       <option value="cash">現金出納帳だけ</option>
       <option value="memo">このメモで入力した分</option>
       <option value="todo">ME にまだ写していない分</option>
+      <option value="receipt">領収書がある分</option>
     </select>
     <input type="search" id="listSearch" placeholder="支出先・内容で探す" aria-label="支出先・内容で探す">
   </div>

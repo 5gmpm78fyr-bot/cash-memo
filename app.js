@@ -2,7 +2,7 @@
 {
   'use strict';
   const C = window.CM, CATS = window.ME_CATEGORIES;
-  const APP_VERSION = '1.0.0';
+  const APP_VERSION = '1.1.0';
   const KEY = 'cashMemo.v1';
   const PLACE_SEEDS = ['自販機', 'スーパー'];
   const NOTE_SEEDS = ['飲み物', 'お弁当', 'うどん'];
@@ -112,7 +112,7 @@
     renderCombos();
   }
   $('kind').addEventListener('change', () => setKind($('kind').value));
-  ['kind', 'large', 'middle', 'amount', 'place', 'note'].forEach(id => $(id).addEventListener('input', () => { $('formMsg').textContent = ''; }));
+  ['kind', 'large', 'middle', 'amount', 'place', 'note', 'receipt'].forEach(id => $(id).addEventListener('input', () => { $('formMsg').textContent = ''; }));
   $('large').addEventListener('change', () => fillMiddle());
   $('amount').addEventListener('input', () => {
     const el = $('amount'), v = C.toHalfWidthDigits(el.value).replace(/[^0-9]/g, '');
@@ -177,7 +177,7 @@
     form.editingId = null;
     $('editBanner').hidden = true; $('editBtns').hidden = true;
     $('save').textContent = '保存する';
-    $('amount').value = ''; $('place').value = ''; $('note').value = '';
+    $('amount').value = ''; $('place').value = ''; $('note').value = ''; $('receipt').value = 'なし';
     $('formMsg').textContent = '';
     if (!keepDate) { form.date = C.todayStr(); form.calYm = C.ymOf(form.date); }
     setKind(form.kind);
@@ -192,7 +192,7 @@
     setKind(e.kind, true);
     fillLarge(e.large); fillMiddle(e.middle);
     fillAccounts(e.account);
-    $('amount').value = e.amount; $('place').value = e.place; $('note').value = e.note;
+    $('amount').value = e.amount; $('place').value = e.place; $('note').value = e.note; $('receipt').value = e.receipt ? 'あり' : 'なし';
     form.date = e.date; form.calYm = C.ymOf(e.date);
     $('editBanner').hidden = false; $('editBtns').hidden = false;
     $('comboWrap').hidden = true;
@@ -208,7 +208,7 @@
     const err = !large ? '大項目を選んでください' : !middle ? '中項目を選んでください' : isNaN(amount) ? '金額を半角の数字（1以上）で入れてください' : '';
     $('formMsg').textContent = err;
     if (err) { (!large ? $('large') : !middle ? $('middle') : $('amount')).focus(); return; }
-    const fields = { kind: form.kind, large, middle, amount, date: form.date, account: $('account').value, place: $('place').value, note: $('note').value };
+    const fields = { kind: form.kind, large, middle, amount, date: form.date, account: $('account').value, place: $('place').value, note: $('note').value, receipt: $('receipt').value === 'あり' };
     if (form.editingId) {
       const e = state.entries.find(x => x.id === form.editingId);
       if (e) {
@@ -265,7 +265,7 @@
   let listYm = C.ymOf(C.todayStr());
   function entryLine(e) {
     const tags = (e.origin === 'me' ? '<span class="tag">ME から</span>' : (e.meDone ? '<span class="tag">ME 入力済み</span>' : '<span class="tag todo">ME 未入力</span>')) +
-      (e.transfer ? '<span class="tag">振替</span>' : '') + (!e.calc ? '<span class="tag">計算対象外</span>' : '');
+      (e.transfer ? '<span class="tag">振替</span>' : '') + (!e.calc ? '<span class="tag">計算対象外</span>' : '') + (e.receipt ? '<span class="tag">領収書あり</span>' : '');
     const title = [e.place, e.note].filter(Boolean).join('・') || e.middle;
     return '<button class="item" data-id="' + esc(e.id) + '"><span class="c">' + esc(e.large) + ' ＞ ' + esc(e.middle) + '　' + esc(e.account || 'なし') + tags + '</span>' +
       '<span class="p">' + esc(title) + '</span><span class="a ' + (e.kind === 'income' ? 'in">+' : 'out">-') + esc(e.amount.toLocaleString('ja-JP')) + '</span></button>';
@@ -277,6 +277,7 @@
     if (scope === 'cash') list = list.filter(e => e.account === C.CASH);
     if (scope === 'memo') list = list.filter(e => e.origin === 'memo');
     if (scope === 'todo') list = list.filter(e => e.origin === 'memo' && !e.meDone);
+    if (scope === 'receipt') list = list.filter(e => e.receipt);
     if (q) list = list.filter(e => (e.place + ' ' + e.note + ' ' + e.middle).indexOf(q) >= 0);
     list.sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : b.createdAt - a.createdAt);
     let inc = 0, out = 0;
@@ -393,7 +394,7 @@
     $('toMeCount').textContent = list.length ? '（未入力 ' + list.length + '件）' : '';
     $('toMeList').innerHTML = list.length ? list.map(e =>
       '<div class="tome" data-id="' + esc(e.id) + '">' +
-      '<div class="kind ' + (e.kind === 'income' ? 'in' : 'out') + '">' + (e.kind === 'income' ? '収入' : '支出') + '　' + esc(e.date.replace(/-/g, '/')) + '</div>' +
+      '<div class="kind ' + (e.kind === 'income' ? 'in' : 'out') + '">' + (e.kind === 'income' ? '収入' : '支出') + '　' + esc(e.date.replace(/-/g, '/')) + (e.receipt ? '<span class="tag">領収書あり</span>' : '') + '</div>' +
       '<dl>' +
       '<dt>金額</dt><dd>' + esc(e.amount) + '円</dd><dd><button class="small" data-copy="' + esc(e.amount) + '">コピー</button></dd>' +
       '<dt>' + (e.kind === 'income' ? '入金先' : '支出元') + '</dt><dd>' + esc(e.account || 'なし') + '</dd><dd></dd>' +

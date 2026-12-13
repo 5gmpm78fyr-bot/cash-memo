@@ -68,6 +68,7 @@
       meDone: !!f.meDone,
       calc: f.calc !== false,
       transfer: !!f.transfer,
+      receipt: !!f.receipt,
       createdAt: f.createdAt || now,
       updatedAt: now
     };
