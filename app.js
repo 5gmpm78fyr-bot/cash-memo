@@ -2,7 +2,7 @@
 {
   'use strict';
   const C = window.CM, CATS = window.ME_CATEGORIES;
-  const APP_VERSION = '1.1.0';
+  const APP_VERSION = '1.1.1';
   const KEY = 'cashMemo.v1';
   const PLACE_SEEDS = ['自販機', 'スーパー'];
   const NOTE_SEEDS = ['飲み物', 'お弁当', 'うどん'];
@@ -30,7 +30,7 @@
 
   // ---------- 共通 ----------
   let toastTimer = 0;
-  function toast(msg, btnLabel, onBtn) {
+  function toast(msg, btnLabel, onBtn, sticky) {
     $('toastMsg').textContent = msg;
     const b = $('toastBtn');
     b.hidden = !btnLabel;
@@ -38,7 +38,7 @@
     b.onclick = () => { $('toast').hidden = true; onBtn && onBtn(); };
     $('toast').hidden = false;
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { $('toast').hidden = true; }, btnLabel ? 10000 : 3000);
+    if (!sticky) toastTimer = setTimeout(() => { $('toast').hidden = true; }, btnLabel ? 10000 : 3000);
   }
   function fmtDate(d) {
     const [y, m, dd] = d.split('-').map(Number);
@@ -519,12 +519,16 @@
 
   // オフラインでも開けるようにする
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    let reloading = false;
+    const hadController = !!navigator.serviceWorker.controller;   // 初めて開いたときは読み直さない
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController && !reloading) { reloading = true; location.reload(); } });
     navigator.serviceWorker.register('sw.js').then(reg => {
+      if (reg.waiting && navigator.serviceWorker.controller) toast('新しい版があります', '更新する', () => reg.waiting && reg.waiting.postMessage('skipWaiting'), true);
       reg.addEventListener('updatefound', () => {
         const w = reg.installing;
         if (!w) return;
         w.addEventListener('statechange', () => {
-          if (w.state === 'installed' && navigator.serviceWorker.controller) toast('新しい版があります', '更新する', () => location.reload());
+          if (w.state === 'installed' && navigator.serviceWorker.controller) toast('新しい版があります', '更新する', () => w.postMessage('skipWaiting'), true);
         });
       });
     }).catch(() => {});
